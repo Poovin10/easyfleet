@@ -1,5 +1,7 @@
+import 'package:easyfleet_core/easyfleet_core.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_update/in_app_update.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Wraps the app and blocks usage when the minimum supported version is not met.
 class ForceUpdateGate extends StatefulWidget {
@@ -8,11 +10,16 @@ class ForceUpdateGate extends StatefulWidget {
     required this.currentVersion,
     required this.minimumVersion,
     required this.child,
+    this.storeUrl,
   });
 
   final String currentVersion;
   final String minimumVersion;
   final Widget child;
+
+  /// Optional Play Store listing used when in-app update is unavailable,
+  /// fails, or reports that no update is available.
+  final String? storeUrl;
 
   @override
   State<ForceUpdateGate> createState() => _ForceUpdateGateState();
@@ -20,6 +27,7 @@ class ForceUpdateGate extends StatefulWidget {
 
 class _ForceUpdateGateState extends State<ForceUpdateGate> {
   bool? _updateRequired;
+  bool _working = false;
 
   @override
   void initState() {
@@ -39,13 +47,58 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
   }
 
   Future<void> _requestUpdate() async {
+    if (_working) return;
+    setState(() => _working = true);
+    var updateStarted = false;
     try {
       final info = await InAppUpdate.checkForUpdate();
       if (info.updateAvailability == UpdateAvailability.updateAvailable) {
         await InAppUpdate.performImmediateUpdate();
+        updateStarted = true;
       }
     } on Object catch (_) {
       // Play Store unavailable (e.g. debug build) — fall back to store URL.
+    }
+    if (!mounted) return;
+    setState(() => _working = false);
+    if (!updateStarted) await _openPlayStore();
+  }
+
+  Future<void> _openPlayStore() async {
+    final raw = widget.storeUrl?.trim() ?? '';
+    final uri = Uri.tryParse(raw);
+    if (uri == null ||
+        !(uri.scheme == 'https' || uri.scheme == 'http') ||
+        uri.host.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No Play Store URL is configured for this build.'),
+          ),
+        );
+      }
+      return;
+    }
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open the Play Store on this device.'),
+          ),
+        );
+      }
+    } on Object catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open the Play Store on this device.'),
+          ),
+        );
+      }
     }
   }
 
@@ -72,9 +125,23 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: _requestUpdate,
+                onPressed: _working ? null : _requestUpdate,
                 child: const Text('Update'),
               ),
+              if (widget.storeUrl != null) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _working ? null : _openPlayStore,
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: Text(
+                    Localizations.of<AppLocalizations>(
+                          context,
+                          AppLocalizations,
+                        )?.openPlayStore ??
+                        'Open Play Store',
+                  ),
+                ),
+              ],
             ],
           ),
         ),

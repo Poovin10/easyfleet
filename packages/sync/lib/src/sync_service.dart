@@ -13,6 +13,14 @@ final outboxRepositoryProvider = FutureProvider<OutboxRepository>((ref) {
   return OutboxRepository.create();
 });
 
+/// One-shot connectivity check usable from a background isolate (Riverpod
+/// providers are not available there). Callers cache the result and skip
+/// flushing while offline; queued breadcrumbs stay on the device.
+Future<bool> isDeviceOnline() async {
+  final results = await Connectivity().checkConnectivity();
+  return results.any((result) => result != ConnectivityResult.none);
+}
+
 final syncServiceProvider = FutureProvider<SyncService>((ref) async {
   final repository = await ref.watch(outboxRepositoryProvider.future);
   final client = ref.watch(supabaseClientProvider);

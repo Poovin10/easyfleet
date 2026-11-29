@@ -1,7 +1,15 @@
-/// Deep-link parsing for the native EasyFleet intent filter
-/// `https://app.easyfleet.in/trip/{tripId}`.
+/// Deep-link parsing for the EasyFleet trip links.
+///
+/// Both the legacy native path `/trip/{tripId}` and the Flutter route path
+/// `/trips/{tripId}` are accepted so links keep working during migration.
 abstract final class DeepLinks {
-  static final RegExp _tripPath = RegExp(r'^/trip/([^/]+)/?$');
+  static const legacyTripPathPrefix = '/trip/';
+  static const tripPathPrefix = '/trips/';
+
+  static final RegExp _tripPath = RegExp(
+    r'^/(?:trip|trips)/([^/]+)/?$',
+    caseSensitive: false,
+  );
 
   /// Returns the trip id when [uri] is an EasyFleet trip deep link.
   static String? tripIdFromUri(Uri uri) {

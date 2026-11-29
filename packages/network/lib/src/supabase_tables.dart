@@ -58,7 +58,20 @@ abstract final class RpcNames {
   static const addCompanyDriver = 'easyfleet_add_company_driver';
   static const addManualCompanyDriver = 'easyfleet_add_manual_company_driver';
   static const captureBreadcrumb = 'easyfleet_capture_breadcrumb';
+
+  /// Legacy activation RPC; retained for compatibility only. Payment requests
+  /// now go through [requestSubscriptionPayment] and remain PENDING.
   static const paySubscription = 'easyfleet_pay_subscription';
+  static const isPlatformPricingAdmin = 'easyfleet_is_platform_pricing_admin';
+  static const getSubscriptionPricing = 'easyfleet_get_subscription_pricing';
+  static const setSubscriptionPricing = 'easyfleet_set_subscription_pricing';
+  static const listSubscriptionPricingHistory =
+      'easyfleet_list_subscription_pricing_history';
+  static const requestSubscriptionPayment =
+      'easyfleet_request_subscription_payment';
+  static const approveSubscriptionPayment =
+      'easyfleet_approve_subscription_payment';
+  static const listAdminPayments = 'easyfleet_list_admin_payments';
   static const postJob = 'easyfleet_post_job';
   static const applyToJob = 'easyfleet_apply_to_job';
   static const reviewApplication = 'easyfleet_review_application';

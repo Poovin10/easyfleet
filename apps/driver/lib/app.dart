@@ -21,6 +21,7 @@ class DriverApp extends ConsumerWidget {
       builder: (context, child) => ForceUpdateGate(
         currentVersion: ref.watch(currentAppVersionProvider),
         minimumVersion: ref.watch(minimumSupportedVersionProvider),
+        storeUrl: EnvironmentConfig.instance.playStoreUrl,
         child: ConnectivityGate(
           connectivityStream: ref.watch(connectivityGateStreamProvider),
           offlineMessage: 'Offline — changes are queued and sync on reconnect.',

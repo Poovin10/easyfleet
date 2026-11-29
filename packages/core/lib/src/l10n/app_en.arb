@@ -135,5 +135,270 @@
   "passwordMismatch": "Passwords do not match",
   "@passwordMismatch": {
     "description": "passwordMismatch"
-  }
+  },
+  "adminPricing": "Admin pricing",
+  "@adminPricing": {
+    "description": "adminPricing"
+  },
+  "currentPrice": "Current price",
+  "@currentPrice": {
+    "description": "currentPrice"
+  },
+  "newAmount": "New amount",
+  "@newAmount": {
+    "description": "newAmount"
+  },
+  "effectiveDate": "Effective date",
+  "@effectiveDate": {
+    "description": "effectiveDate"
+  },
+  "currency": "Currency",
+  "@currency": {
+    "description": "currency"
+  },
+  "savePrice": "Save price",
+  "@savePrice": {
+    "description": "savePrice"
+  },
+  "priceHistory": "Price history",
+  "@priceHistory": {
+    "description": "priceHistory"
+  },
+  "pendingPayments": "Pending payments",
+  "@pendingPayments": {
+    "description": "pendingPayments"
+  },
+  "approvePayment": "Approve payment",
+  "@approvePayment": {
+    "description": "approvePayment"
+  },
+  "paymentApproved": "Payment approved",
+  "@paymentApproved": {
+    "description": "paymentApproved"
+  },
+  "priceUpdated": "Price updated",
+  "@priceUpdated": {
+    "description": "priceUpdated"
+  },
+  "requestRecorded": "Request recorded",
+  "@requestRecorded": {
+    "description": "requestRecorded"
+  },
+  "paymentPending": "Payment pending",
+  "@paymentPending": {
+    "description": "paymentPending"
+  },
+  "authorizationRequired": "Authorization required",
+  "@authorizationRequired": {
+    "description": "authorizationRequired"
+  },
+  "pricingAdminOnly": "Pricing can only be changed by an admin.",
+  "@pricingAdminOnly": {
+    "description": "pricingAdminOnly"
+  },
+  "amountMismatch": "The amount does not match the approved price.",
+  "@amountMismatch": {
+    "description": "amountMismatch"
+  },
+  "confirmPriceChange": "Change the price to {amount}?",
+  "@confirmPriceChange": {
+    "description": "confirmPriceChange",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmPaymentApproval": "Approve this payment?",
+  "@confirmPaymentApproval": {
+    "description": "confirmPaymentApproval"
+  },
+  "updatedBy": "Updated by",
+  "@updatedBy": {
+    "description": "updatedBy"
+  },
+  "previousAmount": "Previous amount",
+  "@previousAmount": {
+    "description": "previousAmount"
+  },
+  "applicablePrice": "Applicable price",
+  "@applicablePrice": {
+    "description": "applicablePrice"
+  },
+  "nextPrice": "Next price",
+  "@nextPrice": {
+    "description": "nextPrice"
+  },
+  "noPendingPayments": "No pending payments",
+  "@noPendingPayments": {
+    "description": "noPendingPayments"
+  },
+  "noPriceHistory": "No price history yet",
+  "@noPriceHistory": {
+    "description": "noPriceHistory"
+  },
+  "company": "Company",
+  "@company": {
+    "description": "company"
+  },
+  "amount": "Amount",
+  "@amount": {
+    "description": "amount"
+  },
+  "status": "Status",
+  "@status": {
+    "description": "status"
+  },
+  "method": "Method",
+  "@method": {
+    "description": "method"
+  },
+  "reference": "Reference",
+  "@reference": {
+    "description": "reference"
+  },
+  "date": "Date",
+  "@date": {
+    "description": "date"
+  },
+  "plan": "Plan",
+  "@plan": {
+    "description": "plan"
+  },
+  "openPlayStore": "Open Play Store",
+  "@openPlayStore": {
+    "description": "openPlayStore"
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "navHome"
+  },
+  "navHire": "Hire",
+  "@navHire": {
+    "description": "navHire"
+  },
+  "navDrivers": "Drivers",
+  "@navDrivers": {
+    "description": "navDrivers"
+  },
+  "navFleet": "Fleet",
+  "@navFleet": {
+    "description": "navFleet"
+  },
+  "navMap": "Map",
+  "@navMap": {
+    "description": "navMap"
+  },
+  "navSettings": "Settings",
+  "@navSettings": {
+    "description": "navSettings"
+  },
+  "navJobs": "Jobs",
+  "@navJobs": {
+    "description": "navJobs"
+  },
+  "selectTrip": "Select trip",
+  "@selectTrip": {
+    "description": "selectTrip"
+  },
+  "startTracking": "Start tracking",
+  "@startTracking": {
+    "description": "startTracking"
+  },
+  "stopTracking": "Stop tracking",
+  "@stopTracking": {
+    "description": "stopTracking"
+  },
+  "trackingOn": "Tracking on",
+  "@trackingOn": {
+    "description": "trackingOn"
+  },
+  "trackingOff": "Tracking off",
+  "@trackingOff": {
+    "description": "trackingOff"
+  },
+  "trackingHint": "Choose an assigned trip before starting tracking.",
+  "@trackingHint": {
+    "description": "trackingHint"
+  },
+  "paymentMethod": "Payment method",
+  "@paymentMethod": {
+    "description": "paymentMethod"
+  },
+  "confirmPayment": "Confirm payment",
+  "@confirmPayment": {
+    "description": "confirmPayment"
+  },
+  "recordPayment": "Record payment",
+  "@recordPayment": {
+    "description": "recordPayment"
+  },
+  "paymentReference": "Payment reference",
+  "@paymentReference": {
+    "description": "paymentReference"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "cancel"
+  },
+  "confirm": "Confirm",
+  "@confirm": {
+    "description": "confirm"
+  },
+  "fieldRequired": "{label} is required",
+  "@fieldRequired": {
+    "description": "fieldRequired",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "valueRequired": "Required",
+  "@valueRequired": {
+    "description": "valueRequired"
+  },
+  "invalidNumber": "Enter a valid number",
+  "@invalidNumber": {
+    "description": "invalidNumber"
+  },
+  "cannotBeNegative": "Cannot be negative",
+  "@cannotBeNegative": {
+    "description": "cannotBeNegative"
+  },
+  "mustBeGreaterThanZero": "Must be greater than zero",
+  "@mustBeGreaterThanZero": {
+    "description": "mustBeGreaterThanZero"
+  },
+  "subscriptionRequired": "An active EasyFleet subscription is required. Open Subscription to renew.",
+  "@subscriptionRequired": {
+    "description": "subscriptionRequired"
+  },
+  "offlineQueued": "No internet connection. Changes are saved and will sync when you are back online.",
+  "@offlineQueued": {
+    "description": "offlineQueued"
+  },
+  "subscription": "Subscription",
+  "currentPlan": "Current plan",
+  "noSubscription": "No subscription record found.",
+  "price": "Price",
+  "billingHistory": "Billing history",
+  "freeTrial": "Free trial",
+  "active": "Active",
+  "expiredOn": "Expired on",
+  "validUntil": "Valid until",
+  "daysRemaining": "day(s) remaining",
+  "unlimitedFeatures": "Unlimited trips, job postings, GPS device sync and fleet tracking. No transaction fees.",
+  "manualBankTransfer": "Manual / bank transfer",
+  "razorpay": "Razorpay",
+  "processing": "Processing…",
+  "recordRequest": "Record request",
+  "confirmPaymentRequest": "Confirm payment request",
+  "checkingAuthorization": "Checking authorization…",
+  "noteOptional": "Note (optional)",
+  "recentPayments": "Recent payments",
+  "authoritativePriceUnavailable": "Authoritative price is unavailable",
+  "chooseFutureEffectiveDate": "Choose a future effective date",
+  "enterValidNewAmount": "Enter a valid new amount",
+  "renew": "Renew"
 }

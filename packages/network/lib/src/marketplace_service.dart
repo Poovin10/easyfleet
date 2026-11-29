@@ -10,6 +10,23 @@ final marketplaceServiceProvider = Provider<MarketplaceService>((ref) {
   return MarketplaceService(ref.watch(supabaseClientProvider));
 });
 
+/// Escapes characters that are meaningful to PostgREST filter parsing and
+/// SQL LIKE patterns. Free-text input must never be concatenated into an
+/// `.or()` expression, where commas/parentheses can add new conditions.
+String sanitizePostgrestLike(String raw) {
+  const reserved = <String>{'\\', '%', '_', '.', ',', ':', '(', ')'};
+  final buffer = StringBuffer();
+  for (final codeUnit in raw.trim().codeUnits) {
+    final character = String.fromCharCode(codeUnit);
+    if (reserved.contains(character)) buffer.write('\\');
+    buffer.write(character);
+  }
+  return buffer.toString();
+}
+
+/// Builds a safely escaped `%needle%` pattern for a parameterized `.ilike()`.
+String postgrestLikeContains(String raw) => '%${sanitizePostgrestLike(raw)}%';
+
 /// Job marketplace backed by `job_postings`, `job_applications` and
 /// `job_assignments`. Kept separate from core fleet operations; appointment
 /// atomically creates the company-driver relationship server-side.
@@ -33,13 +50,53 @@ class MarketplaceService {
     if (licenceClass != null && licenceClass.isNotEmpty) {
       query = query.contains('required_licence_classes', [licenceClass]);
     }
-    if (location != null && location.trim().isNotEmpty) {
-      query = query.or(
-        'city.ilike.%${location.trim()}%,state.ilike.%${location.trim()}%',
+    final trimmedLocation = location?.trim() ?? '';
+    if (trimmedLocation.isNotEmpty) {
+      // Two parameterized ilike calls instead of one string-built .or() filter.
+      // The escaped pattern cannot inject additional PostgREST conditions.
+      final pattern = postgrestLikeContains(trimmedLocation);
+      final cityRows = await _openJobsByLocation(
+        'city',
+        pattern,
+        licenceClass,
+        limit,
       );
+      final stateRows = await _openJobsByLocation(
+        'state',
+        pattern,
+        licenceClass,
+        limit,
+      );
+      final seenIds = <String>{};
+      final merged = <Map<String, dynamic>>[];
+      for (final row in [...cityRows, ...stateRows]) {
+        final id = row['id']?.toString() ?? '';
+        if (id.isEmpty || seenIds.add(id)) merged.add(row);
+      }
+      return merged.take(limit).map(JobPosting.fromJson).toList();
     }
     final rows = await query.order('created_at', ascending: false).limit(limit);
     return rows.map(JobPosting.fromJson).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _openJobsByLocation(
+    String column,
+    String pattern,
+    String? licenceClass,
+    int limit,
+  ) async {
+    var query = _client
+        .from(Tables.jobPostings)
+        .select(_jobSelect)
+        .eq('status', 'OPEN');
+    if (licenceClass != null && licenceClass.isNotEmpty) {
+      query = query.contains('required_licence_classes', [licenceClass]);
+    }
+    final rows = await query
+        .ilike(column, pattern)
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return rows.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
   Future<List<JobPosting>> companyJobs(String companyId) async {

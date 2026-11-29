@@ -311,6 +311,492 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Passwords do not match'**
   String get passwordMismatch;
+
+  /// adminPricing
+  ///
+  /// In en, this message translates to:
+  /// **'Admin pricing'**
+  String get adminPricing;
+
+  /// currentPrice
+  ///
+  /// In en, this message translates to:
+  /// **'Current price'**
+  String get currentPrice;
+
+  /// newAmount
+  ///
+  /// In en, this message translates to:
+  /// **'New amount'**
+  String get newAmount;
+
+  /// effectiveDate
+  ///
+  /// In en, this message translates to:
+  /// **'Effective date'**
+  String get effectiveDate;
+
+  /// currency
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get currency;
+
+  /// savePrice
+  ///
+  /// In en, this message translates to:
+  /// **'Save price'**
+  String get savePrice;
+
+  /// priceHistory
+  ///
+  /// In en, this message translates to:
+  /// **'Price history'**
+  String get priceHistory;
+
+  /// pendingPayments
+  ///
+  /// In en, this message translates to:
+  /// **'Pending payments'**
+  String get pendingPayments;
+
+  /// approvePayment
+  ///
+  /// In en, this message translates to:
+  /// **'Approve payment'**
+  String get approvePayment;
+
+  /// paymentApproved
+  ///
+  /// In en, this message translates to:
+  /// **'Payment approved'**
+  String get paymentApproved;
+
+  /// priceUpdated
+  ///
+  /// In en, this message translates to:
+  /// **'Price updated'**
+  String get priceUpdated;
+
+  /// requestRecorded
+  ///
+  /// In en, this message translates to:
+  /// **'Request recorded'**
+  String get requestRecorded;
+
+  /// paymentPending
+  ///
+  /// In en, this message translates to:
+  /// **'Payment pending'**
+  String get paymentPending;
+
+  /// authorizationRequired
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization required'**
+  String get authorizationRequired;
+
+  /// pricingAdminOnly
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing can only be changed by an admin.'**
+  String get pricingAdminOnly;
+
+  /// amountMismatch
+  ///
+  /// In en, this message translates to:
+  /// **'The amount does not match the approved price.'**
+  String get amountMismatch;
+
+  /// confirmPriceChange
+  ///
+  /// In en, this message translates to:
+  /// **'Change the price to {amount}?'**
+  String confirmPriceChange(String amount);
+
+  /// confirmPaymentApproval
+  ///
+  /// In en, this message translates to:
+  /// **'Approve this payment?'**
+  String get confirmPaymentApproval;
+
+  /// updatedBy
+  ///
+  /// In en, this message translates to:
+  /// **'Updated by'**
+  String get updatedBy;
+
+  /// previousAmount
+  ///
+  /// In en, this message translates to:
+  /// **'Previous amount'**
+  String get previousAmount;
+
+  /// applicablePrice
+  ///
+  /// In en, this message translates to:
+  /// **'Applicable price'**
+  String get applicablePrice;
+
+  /// nextPrice
+  ///
+  /// In en, this message translates to:
+  /// **'Next price'**
+  String get nextPrice;
+
+  /// noPendingPayments
+  ///
+  /// In en, this message translates to:
+  /// **'No pending payments'**
+  String get noPendingPayments;
+
+  /// noPriceHistory
+  ///
+  /// In en, this message translates to:
+  /// **'No price history yet'**
+  String get noPriceHistory;
+
+  /// company
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get company;
+
+  /// amount
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amount;
+
+  /// status
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get status;
+
+  /// method
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get method;
+
+  /// reference
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get reference;
+
+  /// date
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get date;
+
+  /// plan
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get plan;
+
+  /// openPlayStore
+  ///
+  /// In en, this message translates to:
+  /// **'Open Play Store'**
+  String get openPlayStore;
+
+  /// navHome
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// navHire
+  ///
+  /// In en, this message translates to:
+  /// **'Hire'**
+  String get navHire;
+
+  /// navDrivers
+  ///
+  /// In en, this message translates to:
+  /// **'Drivers'**
+  String get navDrivers;
+
+  /// navFleet
+  ///
+  /// In en, this message translates to:
+  /// **'Fleet'**
+  String get navFleet;
+
+  /// navMap
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get navMap;
+
+  /// navSettings
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// navJobs
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs'**
+  String get navJobs;
+
+  /// selectTrip
+  ///
+  /// In en, this message translates to:
+  /// **'Select trip'**
+  String get selectTrip;
+
+  /// startTracking
+  ///
+  /// In en, this message translates to:
+  /// **'Start tracking'**
+  String get startTracking;
+
+  /// stopTracking
+  ///
+  /// In en, this message translates to:
+  /// **'Stop tracking'**
+  String get stopTracking;
+
+  /// trackingOn
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking on'**
+  String get trackingOn;
+
+  /// trackingOff
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking off'**
+  String get trackingOff;
+
+  /// trackingHint
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an assigned trip before starting tracking.'**
+  String get trackingHint;
+
+  /// paymentMethod
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get paymentMethod;
+
+  /// confirmPayment
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm payment'**
+  String get confirmPayment;
+
+  /// recordPayment
+  ///
+  /// In en, this message translates to:
+  /// **'Record payment'**
+  String get recordPayment;
+
+  /// paymentReference
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reference'**
+  String get paymentReference;
+
+  /// cancel
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// fieldRequired
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is required'**
+  String fieldRequired(String label);
+
+  /// valueRequired
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get valueRequired;
+
+  /// invalidNumber
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get invalidNumber;
+
+  /// cannotBeNegative
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be negative'**
+  String get cannotBeNegative;
+
+  /// mustBeGreaterThanZero
+  ///
+  /// In en, this message translates to:
+  /// **'Must be greater than zero'**
+  String get mustBeGreaterThanZero;
+
+  /// subscriptionRequired
+  ///
+  /// In en, this message translates to:
+  /// **'An active EasyFleet subscription is required. Open Subscription to renew.'**
+  String get subscriptionRequired;
+
+  /// offlineQueued
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Changes are saved and will sync when you are back online.'**
+  String get offlineQueued;
+
+  /// No description provided for @subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get subscription;
+
+  /// No description provided for @currentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get currentPlan;
+
+  /// No description provided for @noSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscription record found.'**
+  String get noSubscription;
+
+  /// No description provided for @price.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get price;
+
+  /// No description provided for @billingHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing history'**
+  String get billingHistory;
+
+  /// No description provided for @freeTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial'**
+  String get freeTrial;
+
+  /// No description provided for @active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get active;
+
+  /// No description provided for @expiredOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired on'**
+  String get expiredOn;
+
+  /// No description provided for @validUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get validUntil;
+
+  /// No description provided for @daysRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'day(s) remaining'**
+  String get daysRemaining;
+
+  /// No description provided for @unlimitedFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited trips, job postings, GPS device sync and fleet tracking. No transaction fees.'**
+  String get unlimitedFeatures;
+
+  /// No description provided for @manualBankTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual / bank transfer'**
+  String get manualBankTransfer;
+
+  /// No description provided for @razorpay.
+  ///
+  /// In en, this message translates to:
+  /// **'Razorpay'**
+  String get razorpay;
+
+  /// No description provided for @processing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing…'**
+  String get processing;
+
+  /// No description provided for @recordRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Record request'**
+  String get recordRequest;
+
+  /// No description provided for @confirmPaymentRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm payment request'**
+  String get confirmPaymentRequest;
+
+  /// No description provided for @checkingAuthorization.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking authorization…'**
+  String get checkingAuthorization;
+
+  /// No description provided for @noteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get noteOptional;
+
+  /// No description provided for @recentPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent payments'**
+  String get recentPayments;
+
+  /// No description provided for @authoritativePriceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Authoritative price is unavailable'**
+  String get authoritativePriceUnavailable;
+
+  /// No description provided for @chooseFutureEffectiveDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a future effective date'**
+  String get chooseFutureEffectiveDate;
+
+  /// No description provided for @enterValidNewAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid new amount'**
+  String get enterValidNewAmount;
+
+  /// No description provided for @renew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew'**
+  String get renew;
 }
 
 class _AppLocalizationsDelegate
