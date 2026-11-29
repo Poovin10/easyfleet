@@ -12,13 +12,12 @@ import '../background/tracking_background.dart';
 final _trackableTripsProvider = FutureProvider<List<FleetTrip>>((ref) async {
   ref.watch(driverAccountProvider);
   final trips = await ref.watch(fleetServiceProvider).myDriverTrips();
-  return trips
-      .where((t) => t.status == 'IN_TRANSIT' || t.status == 'ASSIGNED')
-      .toList();
+  return trips.where((t) => isTrackableTripStatus(t.status)).toList();
 });
 
-/// Live tracking: captures phone GPS for the selected active trip and
-/// queues breadcrumbs for idempotent sync.
+/// Live tracking: starts/stops the Android foreground service and displays
+/// the trip route. GPS capture happens only in the FGS isolate; this screen
+/// reads breadcrumbs from Supabase and never opens a Geolocator stream.
 class LiveTrackingScreen extends ConsumerStatefulWidget {
   const LiveTrackingScreen({super.key});
 
@@ -60,10 +59,10 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
   Widget build(BuildContext context) {
     final trips = ref.watch(_trackableTripsProvider);
     final syncState = ref.watch(syncControllerProvider);
-    final trackingAsync = ref.watch(locationTrackingServiceProvider);
-    final tracking = trackingAsync.value;
-    final isTracking = tracking?.isTracking ?? false;
-    final activeTripId = tracking?.activeTripId ?? _selectedTripId;
+    final statusAsync = ref.watch(tripTrackingStatusProvider);
+    final status = statusAsync.value ?? const TripTrackingStatus();
+    final isTracking = status.isTracking;
+    final activeTripId = status.tripId ?? _selectedTripId;
 
     return AppScaffold(
       title: 'Live tracking',
@@ -106,15 +105,24 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
                   children: [
                     Expanded(
                       child: FilledButton.icon(
-                        onPressed: _starting || trackingAsync.isLoading
+                        onPressed: _starting
                             ? null
                             : () async {
-                                final service = trackingAsync.value;
-                                if (service == null) return;
                                 if (isTracking) {
-                                  await service.stop();
-                                  await TripTrackingBackground.stop();
-                                  setState(() {});
+                                  setState(() => _starting = true);
+                                  try {
+                                    await TripTrackingBackground.stop();
+                                    ref.invalidate(tripTrackingStatusProvider);
+                                    if (mounted) setState(() {});
+                                  } catch (error) {
+                                    if (context.mounted) {
+                                      showErrorSnack(context, error);
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _starting = false);
+                                    }
+                                  }
                                   return;
                                 }
                                 final tripId =
@@ -129,10 +137,26 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
                                   );
                                   return;
                                 }
+                                final canTrack =
+                                    trips.value?.any(
+                                      (t) =>
+                                          t.id == tripId &&
+                                          isTrackableTripStatus(t.status),
+                                    ) ??
+                                    false;
+                                if (!canTrack) {
+                                  showErrorSnack(
+                                    context,
+                                    'Start an assigned trip before tracking it',
+                                  );
+                                  return;
+                                }
                                 setState(() => _starting = true);
                                 try {
-                                  await service.start(tripId);
+                                  // Validates status, ownership, permissions
+                                  // and auth inside the helper.
                                   await TripTrackingBackground.start(tripId);
+                                  ref.invalidate(tripTrackingStatusProvider);
                                   setState(() => _selectedTripId = tripId);
                                   if (context.mounted) {
                                     showSuccessSnack(
@@ -162,11 +186,8 @@ class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  isTracking
-                      ? 'Capturing GPS in the foreground service. '
-                            '${syncState.pending} point(s) queued for sync.'
-                      : 'Tracking is off. The foreground service captures a '
-                            'fix every 15 s while the app is in the background.',
+                  '${status.stateText} '
+                  '${syncState.pending} item(s) queued for sync.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],

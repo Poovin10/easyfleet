@@ -43,6 +43,8 @@ class _TripRouteMapState extends State<TripRouteMap> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.breadcrumbs != widget.breadcrumbs) {
       _breadcrumbSub?.cancel();
+      _trail = const [];
+      _current = null;
       _breadcrumbSub = widget.breadcrumbs.listen(_onBreadcrumbs);
     }
     if (oldWidget.currentPosition != widget.currentPosition) {
@@ -51,19 +53,30 @@ class _TripRouteMapState extends State<TripRouteMap> {
     }
   }
 
-  void _onBreadcrumbs(List<LocationBreadcrumb> breadcrumbs) {
-    if (!mounted || breadcrumbs.isEmpty) return;
-    setState(() {
-      _trail = breadcrumbs
-          .map((b) => LatLng(b.latitude, b.longitude))
-          .toList(growable: false);
-      _current = _trail.last;
+  void _recenter(LatLng target) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _controller.move(target, _controller.camera.zoom);
     });
+  }
+
+  void _onBreadcrumbs(List<LocationBreadcrumb> breadcrumbs) {
+    if (!mounted) return;
+    final trail = breadcrumbs
+        .map((b) => LatLng(b.latitude, b.longitude))
+        .toList(growable: false);
+    setState(() {
+      _trail = trail;
+      if (trail.isNotEmpty) _current = trail.last;
+    });
+    if (trail.isNotEmpty) _recenter(trail.last);
   }
 
   void _onCurrentPosition(LocationPoint point) {
     if (!mounted) return;
-    setState(() => _current = LatLng(point.latitude, point.longitude));
+    final target = LatLng(point.latitude, point.longitude);
+    setState(() => _current = target);
+    _recenter(target);
   }
 
   @override

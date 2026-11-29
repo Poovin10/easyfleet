@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easyfleet_core/easyfleet_core.dart';
 import 'package:easyfleet_domain/easyfleet_domain.dart';
 import 'package:easyfleet_network/easyfleet_network.dart';
@@ -7,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+
+import '../background/tracking_background.dart';
 
 final driverTripsProvider = FutureProvider<List<FleetTrip>>((ref) async {
   ref.watch(driverAccountProvider);
@@ -142,6 +146,21 @@ class _DriverTripDetailScreenState
     }
   }
 
+  /// Starts capture only after the trip transition itself succeeded. Tracking
+  /// failures must not undo the business write or block the success message.
+  Future<void> _startTrackingForTrip(String tripId) async {
+    try {
+      await TripTrackingBackground.start(tripId);
+    } catch (error) {
+      if (mounted) {
+        showErrorSnack(
+          context,
+          'Trip started, but GPS tracking could not start: $error',
+        );
+      }
+    }
+  }
+
   Future<void> _startTrip(FleetTrip trip) async {
     final controller = TextEditingController(
       text: trip.startingOdometerKm?.toString() ?? '',
@@ -172,16 +191,16 @@ class _DriverTripDetailScreenState
     );
     controller.dispose();
     if (odometer == null || !mounted) return;
-    await _run(
-      () => ref
+    await _run(() async {
+      await ref
           .read(fleetServiceProvider)
           .startTrip(
             companyId: trip.companyId,
             tripId: trip.id,
             startingOdometerKm: odometer,
-          ),
-      'Trip started',
-    );
+          );
+      await _startTrackingForTrip(trip.id);
+    }, 'Trip started');
   }
 
   Future<void> _showEntrySheet(FleetTrip trip) async {
@@ -231,6 +250,15 @@ class _DriverTripDetailScreenState
     final expenses = ref.watch(_tripExpensesProvider(widget.tripId));
     final history = ref.watch(_tripHistoryProvider(widget.tripId));
     final closures = ref.watch(_tripClosuresProvider(widget.tripId));
+
+    // Completion, cancellation or a closure submission takes the trip out of
+    // the trackable stages; stop capture without touching trip data.
+    ref.listen(driverTripDetailProvider(widget.tripId), (previous, next) {
+      final trip = next.value;
+      if (trip != null && !isTrackableTripStatus(trip.status)) {
+        unawaited(TripTrackingBackground.stopForTrip(widget.tripId));
+      }
+    });
 
     return AppScaffold(
       title: 'Trip details',
@@ -735,6 +763,16 @@ class _ClosureSheetState extends ConsumerState<_ClosureSheet> {
     }
   }
 
+  /// Closure submission ends capture for this trip. A tracking failure is
+  /// non-fatal because the closure has already been written successfully.
+  Future<void> _stopTrackingAfterClosure() async {
+    try {
+      await TripTrackingBackground.stopForTrip(widget.trip.id);
+    } catch (_) {
+      // The isolate also stops on its next status check.
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -754,6 +792,7 @@ class _ClosureSheetState extends ConsumerState<_ClosureSheet> {
                 ? null
                 : _notes.text.trim(),
           );
+      await _stopTrackingAfterClosure();
       widget.onDone();
     } catch (error) {
       if (mounted) showErrorSnack(context, error);

@@ -32,7 +32,10 @@ class FakeSyncController extends SyncController {
 
 Widget _wrap(Widget child, List<Override> overrides) {
   return ProviderScope(
-    overrides: overrides,
+    overrides: [
+      environmentProvider.overrideWithValue(EnvironmentConfig.forTest()),
+      ...overrides,
+    ],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

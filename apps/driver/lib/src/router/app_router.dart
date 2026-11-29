@@ -33,6 +33,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (isAuthenticated && (atLogin || atSplash)) return AppRoutes.home;
       return null;
     },
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('Page not found')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.explore_off_outlined, size: 48),
+              const SizedBox(height: 12),
+              Text(
+                'This EasyFleet link could not be opened.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => context.go(AppRoutes.home),
+                child: const Text('Back to dashboard'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
     routes: [
       GoRoute(
         path: AppRoutes.splash,
@@ -65,7 +90,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const DriverAssignmentsScreen(),
       ),
       GoRoute(
-        path: '/trips/:tripId',
+        path: AppRoutes.tripDetail,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            DriverTripDetailScreen(tripId: state.pathParameters['tripId']!),
+      ),
+      // Legacy Android App Link path retained for existing shared links.
+      GoRoute(
+        path: '/trip/:tripId',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
             DriverTripDetailScreen(tripId: state.pathParameters['tripId']!),

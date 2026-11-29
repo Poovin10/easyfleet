@@ -12,6 +12,12 @@ void main() {
       ),
       'trip-42',
     );
+    expect(
+      DeepLinks.tripIdFromUri(
+        Uri.parse('https://app.easyfleet.in/trips/trip-42'),
+      ),
+      'trip-42',
+    );
   });
 
   test('email confirmation callbacks open the native apps', () {

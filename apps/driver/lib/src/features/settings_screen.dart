@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../background/tracking_background.dart';
+
 /// Settings: account, security, sync diagnostics and sign-out.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, required this.appName});
@@ -228,6 +230,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   destructive: true,
                 );
                 if (!confirmed) return;
+                // Stop GPS before dropping the session; the isolate also
+                // self-stops on its next auth check as a safety net.
+                try {
+                  await TripTrackingBackground.stop();
+                } catch (_) {
+                  // Sign-out must still proceed if the FGS is unavailable.
+                }
                 await ref.read(authControllerProvider.notifier).signOut();
               },
               icon: const Icon(Icons.logout),

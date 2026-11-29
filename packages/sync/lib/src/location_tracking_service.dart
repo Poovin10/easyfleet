@@ -7,10 +7,20 @@ import 'package:geolocator/geolocator.dart';
 import 'outbox_repository.dart';
 import 'sync_service.dart';
 
+/// Only these trip stages may capture driver-phone breadcrumbs. Kept here as
+/// a pure guard so the UI, startup resume and foreground-service isolate all
+/// agree on the same rule.
+bool isTrackableTripStatus(String? status) =>
+    status == 'ASSIGNED' || status == 'IN_TRANSIT';
+
 final locationTrackingServiceProvider = FutureProvider<LocationTrackingService>(
   (ref) async {
     final repository = await ref.watch(outboxRepositoryProvider.future);
-    return LocationTrackingService(repository);
+    final service = LocationTrackingService(repository);
+    // The provider owns the service: any active stream must be cancelled when
+    // the provider is disposed (widget/screen teardown, sign-out, hot reload).
+    ref.onDispose(service.dispose);
+    return service;
   },
 );
 
@@ -88,6 +98,14 @@ class LocationTrackingService {
 
   Future<void> stop() async {
     await _subscription?.cancel();
+    _subscription = null;
+    _activeTripId = null;
+  }
+
+  /// Provider-owned disposal hook. Cancelling is synchronous here so it is
+  /// safe to call from Riverpod's `ref.onDispose` callback.
+  void dispose() {
+    _subscription?.cancel();
     _subscription = null;
     _activeTripId = null;
   }

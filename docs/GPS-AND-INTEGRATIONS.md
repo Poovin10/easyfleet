@@ -5,8 +5,8 @@
 ```
 ┌────────────────────┐        ┌─────────────────────────────┐
 │ Driver phone GPS   │        │ Transporter GPS devices     │
-│ geolocator stream  │        │ (any vendor, per company)   │
-│ ~15 s / 10 m       │        │                             │
+│ Android FGS isolate│        │ (any vendor, per company)   │
+│ one fix / 15 s     │        │                             │
 └────────┬───────────┘        └──────────────┬──────────────┘
          │ offline queue                     │ GenericHttpJsonAdapter
          │ (sqflite outbox)                  │ fetch with company credentials
@@ -40,20 +40,58 @@ Key properties:
   idempotency keys and retry ≤ 5 times before dead-letter. Auth/expired-session
   failures release the queue claim without consuming an attempt. Devices are
   shown OFFLINE/stale when `last_seen_at` is older than 30 minutes.
-- **Continuous driver capture.** Starting trip tracking launches a foreground
-  service (`flutter_background_service`, Android `foregroundServiceType=
-  location`). Its isolate captures a high-accuracy fix every 15 s for the
-  active trip, writes it through the same idempotent SQLite outbox, and
-  flushes to `easyfleet_capture_breadcrumb` when online. The notification shows
+- **Continuous driver capture (Android).** Starting trip tracking launches a
+  foreground service (`flutter_background_service`, Android
+  `foregroundServiceType=location`). The FGS isolate is the **single capture
+  path**: it takes one high-accuracy fix every 15 s for the active trip,
+  writes it through the same idempotent SQLite outbox, and flushes to
+  `easyfleet_capture_breadcrumb` only when online. The notification shows
   queued/synced counts; stopping the trip cancels the timer and service. The
-  active trip id survives process restarts via SharedPreferences.
-  The app still needs location "Always allow"/background permission from the
-  user and an OEM battery-optimization exemption on some Android devices.
+  active trip id survives process restarts via SharedPreferences. See
+  "Phase 1 GPS repairs (corrected)" below for permissions and stop rules.
 - **Idempotent ingestion.** Batches ≤ 500 points; duplicate
   `(device_id, recorded_at)` points are skipped; replayed batch keys return 0.
 - **Trip association.** Ingestion resolves the vehicle's current
   IN_TRANSIT/ASSIGNED trip and mirrors points into the unified breadcrumb
   stream, which is published for Realtime.
+
+## Phase 1 GPS repairs (corrected)
+
+The following corrects earlier, over-broad claims about driver GPS:
+
+| Earlier claim | Corrected behaviour |
+|---|---|
+| "Starting tracking launches an FGS and a foreground Geolocator stream." | Only the FGS isolate captures GPS. The UI reads the trip route from Supabase and never opens a foreground Geolocator stream. `LocationTrackingService` remains a library utility with provider-owned disposal, not a UI capture path. |
+| "The notification/channel is configured by the FGS plugin automatically." | A real Android channel with id `easyfleet_tracking` is created with `flutter_local_notifications` **before** `FlutterBackgroundService.configure()` in the main isolate, and again in the service isolate. `notificationChannelId` uses the same id. POST_NOTIFICATIONS is requested via `permission_handler` before start on Android 13+; denial produces a clear `StateError` instead of a silent FGS failure. |
+| "Background/Always location is required to start." | While-in-use (fine) location and the device location switch are **mandatory**. `ACCESS_BACKGROUND_LOCATION` / "Always" (Android 11+/API 30+) is requested separately and is **required for reliable background capture**, but not for starting foreground tracking. An OEM battery-optimization exemption may still be needed. |
+| "Auto-start resumes whenever a trip id is stored." | Startup resumes only when the stored id is valid, a user is signed in, permissions are granted, and `FleetService.myDriverTrips()` still reports that trip as owned by the driver with status `ASSIGNED` or `IN_TRANSIT`. Stale ids are cleared. All startup work is wrapped so a GPS/FGS failure never aborts `runApp()`. |
+| "iOS has GPS parity with Android." | **iOS background GPS is not supported.** Info.plist now contains accurate while-in-use/always usage strings, but the FGS capture path is Android-only. |
+
+Additional guarantees:
+
+- **State truth.** `tripTrackingStatusProvider` re-reads
+  `FlutterBackgroundService.isRunning()` and the persisted trip id every two
+  seconds and cancels its periodic stream on disposal. The UI shows separate
+  text for "running with trip", "running without trip", "stored trip but
+  stopped", and "off".
+- **Validation before start.** `TripTrackingBackground.start()` validates a
+  non-blank trip id, auth, permissions and live trip status *before* writing
+  the preference or starting the service. `stop()` awaits stop dispatch before
+  clearing the preference; `stopForTrip(tripId)` clears only on a match.
+- **Stop conditions.** Capture stops on driver sign-out (Settings), on
+  successful closure submission, and whenever the trip detail status leaves
+  `ASSIGNED`/`IN_TRANSIT`
+  (completion or cancellation). The isolate also rechecks auth and trip status
+  every tick and self-stops if either disappears, so a missed UI event cannot
+  keep GPS running.
+- **Idempotency.** Each fix derives a stable breadcrumb id and idempotency key
+  from the trip id, UTC timestamp (microseconds) and coordinates rounded to six
+  decimals. Replaying the same fix (process restart or retry) produces the same
+  UUID-shaped keys; the local outbox ignores duplicates and the server RPC
+  returns the existing row. Offline ticks queue locally and skip flushing.
+- **Deep links.** The Android VIEW filter now includes `pathPrefix="/trips/"`
+  to match the Flutter `/trips/:tripId` route while retaining the legacy
+  `/trip/` filter and both auth callback filters.
 
 ## Adding a GPS provider
 

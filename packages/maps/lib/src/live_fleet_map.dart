@@ -44,6 +44,17 @@ class _LiveFleetMapState extends State<LiveFleetMap> {
   void _onPositions(List<VehiclePosition> positions) {
     if (!mounted) return;
     setState(() => _positions = positions);
+    if (positions.isEmpty) return;
+    final latitude =
+        positions.fold<double>(0, (sum, p) => sum + p.latitude) /
+        positions.length;
+    final longitude =
+        positions.fold<double>(0, (sum, p) => sum + p.longitude) /
+        positions.length;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || positions.isEmpty) return;
+      _controller.move(LatLng(latitude, longitude), _controller.camera.zoom);
+    });
   }
 
   @override

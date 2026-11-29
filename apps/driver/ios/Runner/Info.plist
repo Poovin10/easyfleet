@@ -26,6 +26,14 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- While-in-use access is used to show the driver's position/trip route.
+	     Continuous background GPS capture is not supported on iOS yet. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>EasyFleet uses your location while the app is open to show your active trip route and record GPS breadcrumbs for that trip.</string>
+	<!-- Declared for completeness/privacy accuracy: background capture is not
+	     enabled on iOS, so "Always" is not requested by the current app. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Continuous background GPS capture is not enabled on iOS. If it is introduced in a future release, "Always" access would be used only while an active trip is being tracked; choose "While Using the App" today.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
