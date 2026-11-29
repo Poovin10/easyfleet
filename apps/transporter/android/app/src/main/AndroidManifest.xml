@@ -50,6 +50,29 @@
                     android:host="app.easyfleet.in"
                     android:path="/auth/callback"/>
             </intent-filter>
+            <!--
+              Trip App Links: explicit host and path prefixes only. autoVerify
+              succeeds only after the owner hosts the real assetlinks.json from
+              docs/RELEASE-ENGINEERING.md; no web asset is committed here.
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="app.easyfleet.in"
+                    android:pathPrefix="/trip/"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="app.easyfleet.in"
+                    android:pathPrefix="/trips/"/>
+            </intent-filter>
         </activity>
 
         <meta-data

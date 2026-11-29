@@ -1,5 +1,9 @@
 name: Android debug build
 
+# Pull requests and manual runs only build debug artifacts. Release artifacts
+# are produced by android-release.yml, which is manually dispatched and never
+# publishes to Google Play.
+
 on:
   workflow_dispatch:
   pull_request:
@@ -13,8 +17,10 @@ concurrency:
 
 env:
   FLUTTER_VERSION: "3.50.1"
-  SUPABASE_URL: "https://iktekjnisqmbjtoictnc.supabase.co"
-  SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+  # Both dart-defines are supplied as GitHub Secrets; no key material is stored
+  # in this repository or in workflow inputs.
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
 
 jobs:
   validate:
@@ -68,6 +74,10 @@ jobs:
 
       - name: Sync package tests
         working-directory: packages/sync
+        run: flutter test
+
+      - name: UI package tests
+        working-directory: packages/ui
         run: flutter test
 
   build:
@@ -127,13 +137,15 @@ jobs:
       - name: Build debug APK
         working-directory: apps/${{ matrix.app }}
         run: |
-          if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Set the SUPABASE_PUBLISHABLE_KEY repository variable before building."
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_ANON_KEY GitHub Secrets before building; no fallback values are used."
             exit 1
           fi
           flutter build apk --debug \
+            --dart-define=APP_FLAVOR=dev \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_PUBLISHABLE_KEY"
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
