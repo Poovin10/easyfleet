@@ -18,6 +18,23 @@ abstract final class AppColors {
   static const verifiedPale = Color(0xFFD6EFEA);
   static const danger = Color(0xFFC9503F);
 
+  // Accessible foregrounds for text on the translucent status tints above.
+  // The bright brand hues stay reserved for bars, icons and wayfinding marks.
+  /// Dark amber for selected rail labels and amber-tinted text on paper.
+  static const signalInk = Color(0xFF8A5A10);
+
+  /// Light amber for text on the petrol-dark surface.
+  static const signalOnInk = Color(0xFFF6C77A);
+
+  /// Deep teal for verified text on pale teal tints.
+  static const verifiedInk = Color(0xFF1F665E);
+
+  /// Deep brick for failed/rejected text on pale danger tints.
+  static const dangerInk = Color(0xFF9E3425);
+
+  /// Paper text on a deep teal or deep brick snackbar surface.
+  static const onStatusSurface = paper;
+
   /// Backwards-compatible aliases used by older feature code.
   static const seed = signal;
   static const success = verified;
@@ -45,6 +62,16 @@ abstract final class AppMotion {
   static const Duration reveal = Duration(milliseconds: 420);
   static const Duration quick = Duration(milliseconds: 180);
   static const Curve expressive = Curves.easeOutCubic;
+
+  /// Use for every implicit animation, not only route reveals. A person who
+  /// asks for reduced motion sees the settled state immediately.
+  static Duration resolved(BuildContext context, Duration duration) {
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return reduced ? Duration.zero : duration;
+  }
+
+  static bool reduced(BuildContext context) =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 }
 
 /// A short, directional entrance for routes: quiet enough to repeat, distinct
@@ -61,7 +88,7 @@ class AppPageTransition extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return child;
+    if (AppMotion.reduced(context)) return child;
     final curved = CurvedAnimation(
       parent: animation,
       curve: AppMotion.expressive,
@@ -265,6 +292,7 @@ class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           foregroundColor: colorScheme.onSurfaceVariant,
+          minimumSize: const Size(48, 48),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
