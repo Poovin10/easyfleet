@@ -1,10 +1,76 @@
 # EasyFleet Flutter — implementation & verification report
 
-Date: 2026-11-27
+Historic report date: 2026-11-27. Current status update: 2026-11-29.
 Repository: `git@github.com:Poovin10/easyfleet.git` (branch `main`)
 Supabase project: `iktekjnisqmbjtoictnc` (production)
 
-## 1. Scope completed in this pass
+## 0. Current context (read first)
+
+Repository: `git@github.com:Poovin10/easyfleet.git` (branch `main`)
+Supabase project referenced by historical reports: `iktekjnisqmbjtoictnc`.
+
+The 2026-11-29 production-hardening series was implemented on top of
+`307aeaf4b364d4d35377e405bc7fb7359965feb4` and pushed to `origin/main` as
+seven reviewable commits:
+
+| Commit | Scope |
+|---|---|
+| `30d6327` | Additive reliability SQL: terminal breadcrumb guard, idempotent manual-driver replay, bounded indexes, static backend tests. |
+| `7a7629f` | Additive admin pricing/payment SQL, immutable price history and transaction snapshots, verified webhook function, pricing/payment docs and static backend tests. |
+| `bba6414` | Fail-closed build configuration, both deep-link path shapes, sanitized marketplace filters, force-update store fallback, generated localization catalogs and config tests. |
+| `b12d601` | Platform-admin pricing screen, authoritative price display, PENDING payment requests, admin service/models and focused tests. |
+| `a15ccc2` | Android foreground GPS hardening, permission/status guards, stable ids, stop hooks, FGS state sync, iOS limitation docs and GPS/deep-link tests. |
+| `0f74990` | Depot UI contrast/semantics/live regions, reduced motion, scaling-safe layout and accessibility tests. |
+| `181aca2` | Debug/release GitHub Actions, fail-fast release signing, checksum tooling, integration tests and release documentation. |
+
+This report is maintained in a follow-up documentation commit on `main`. No
+version was published, no release was dispatched, no signed artifact was
+produced, and no remote database was contacted by this implementation series.
+Sections 1–6 below are the retained 2026-11-27 historical snapshot; their
+"green" results, catalog counts and APK hashes must not be reused as evidence
+for the commits above. See `docs/STALE-REPORTS.md`.
+
+### Evidence observed for the pushed implementation series
+
+| Check | Observed result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed .` | PASS — 120 files unchanged. |
+| `flutter analyze` | PASS — No issues found. |
+| `bash scripts/verify.sh` (full local gate after all workstreams settled) | PASS — 10 `[PASS]` steps, 5 `[SKIP]` steps, no `[FAIL]` steps. |
+| Unit/widget tests from the local gate | PASS — 94 tests total: driver 14, transporter 9, core 13, network 19, domain 7, UI 21, sync 11. `packages/auth` and `packages/maps` have no checked-in test files and were recorded as skips. |
+| Integration test compile-time checks | PASS for both `apps/driver/integration_test/app_test.dart` and `apps/transporter/integration_test/app_test.dart`. |
+| Debug APK build — driver | PASS — `apps/driver/build/app/outputs/flutter-apk/app-debug.apk`, 234,955,971 bytes, SHA-256 `094eb5def59d268c76c26a83a2e4b0687e08627aa29b547a2a4ad5e0d35bfcdf`. |
+| Debug APK build — transporter | PASS — `apps/transporter/build/app/outputs/flutter-apk/app-debug.apk`, 232,379,975 bytes, SHA-256 `cc029d4e9bc354090e10d3a6e21a67e878fcd8843322686dad95db89e3ba958f`. |
+| Debug build configuration | Local, non-production dart-defines only: `APP_FLAVOR=dev`, `SUPABASE_URL=https://example.supabase.co`, and a dummy local anon-key string. These APKs are compile/link evidence, not release candidates and not configured for any live backend. |
+| SQL/webhook review | Static review only: additive migrations, additive rollback scripts, RLS-grant review, service-role-only capture path, signature/idempotency checks and RPC-name alignment with Flutter. No database execution. |
+| Release/CI file validation | Earlier in this series: `bash -n` on both scripts, YAML parse of both workflows and XML parse of the transporter manifest passed; these are structural checks, not CI-run evidence. |
+
+The five local-gate skips are deliberate: device/emulator execution, GitHub
+Actions execution, and backend SQL tests (the localhost-only opt-in was not
+available); plus `packages/auth` and `packages/maps` having no test files. A
+skip is not a pass.
+
+### Still unverified / not performed
+
+- No device or emulator was attached. Real login, background GPS behaviour,
+  notification permission flows, 2x text scaling, TalkBack/VoiceOver ordering,
+  reduced-motion toggling and deep-link clicks remain unverified on hardware.
+- No GitHub Actions run for these commit SHAs has been observed. Workflow YAML
+  parsing is not CI evidence.
+- No keystore, passwords, alias, fingerprint or GitHub Secret was supplied. No
+  signed APK/AAB was built, and no Play upload or rollout was performed.
+- No real payment provider credentials or webhook secret were supplied. The
+  HMAC/signature, amount/currency/company identity, replay and exactly-once
+  capture logic is statically reviewed but not end-to-end verified.
+- No `assetlinks.json` is hosted; App Link verification is outstanding.
+- No FCM/push delivery check was performed.
+- No local Supabase/Postgres database was available (`supabase status` failed;
+  Docker/Podman unavailable). The new SQL tests were not executed and no remote
+  database was targeted.
+
+---
+
+## 1. Scope completed in this pass (historical 2026-11-27 snapshot)
 
 - **Driver app**
   - Trip-start dialog cancellation no longer starts a trip with a null odometer.

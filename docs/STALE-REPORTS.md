@@ -1,10 +1,12 @@
 # Historical reports and their current counterparts
 
 These root-level reports describe earlier phases and remain useful as a
-baseline, but they are **not** the current verification status. Current HEAD at
-the time of this update is `307aeaf4b364d4d35377e405bc7fb7359965feb4`
-("Make both apps premium with shared depot theme and motion", 2026-11-27). The
-working tree also contains parallel, uncommitted workstream changes, so a
+baseline, but they are **not** the current verification status. The current
+implementation series on `main` is
+`30d6327..181aca2` (2026-11-29), with a follow-up verification-report commit on
+top. It supersedes the earlier snapshot at
+`307aeaf4b364d4d35377e405bc7fb7359965feb4`
+("Make both apps premium with shared depot theme and motion", 2026-11-27). A
 report about a past snapshot cannot certify the present tree. Read
 `docs/VERIFICATION-REPORT.md` first and use this file only for history.
 
