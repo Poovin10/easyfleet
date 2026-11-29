@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/accounting_screen.dart';
+import '../features/admin_pricing_screen.dart';
 import '../features/company_gate.dart';
 import '../features/company_profile_screen.dart';
 import '../features/dashboard_screen.dart';
@@ -29,12 +30,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppRoutes.splash,
-    redirect: (context, state) {
+    redirect: (context, state) async {
       final atLogin = state.matchedLocation == AppRoutes.login;
       final atSplash = state.matchedLocation == AppRoutes.splash;
 
       if (!isAuthenticated && !atLogin) return AppRoutes.login;
       if (isAuthenticated && (atLogin || atSplash)) return AppRoutes.home;
+
+      // Platform admins are not necessarily company members, so this route
+      // skips CompanyGate and is authorized directly by the server.
+      if (state.matchedLocation == adminPricingRoute) {
+        final allowed = await ref.read(pricingAdminProvider.future);
+        if (!allowed) return AppRoutes.home;
+      }
       return null;
     },
     routes: [
@@ -101,6 +109,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
             const CompanyGate(child: SubscriptionScreen()),
+      ),
+      GoRoute(
+        path: adminPricingRoute,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AdminPricingScreen(),
       ),
       ShellRoute(
         navigatorKey: _shellNavigatorKey,

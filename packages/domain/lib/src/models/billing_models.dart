@@ -1,5 +1,36 @@
 import 'parse.dart';
 
+/// Formats an integer amount in minor units without locale assumptions.
+///
+/// `formatMoneyMinor(150000, 'INR')` -> `1,500.00 INR`. Grouping is by three
+/// digits and the two-decimal suffix is fixed, so the output never depends on
+/// the device locale (and never goes through a floating point round-trip).
+String formatMoneyMinor(int amountMinor, [String currency = 'INR']) {
+  final sign = amountMinor.isNegative ? '-' : '';
+  final digits = (amountMinor.abs() ~/ 100).toString();
+  final grouped = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+    grouped.write(digits[i]);
+  }
+  final minor = (amountMinor.abs() % 100).toString().padLeft(2, '0');
+  return '$sign$grouped.$minor ${currency.trim().toUpperCase()}';
+}
+
+/// Converts a rupee string to integer paise using string arithmetic only.
+/// Client code never sends a floating point amount to a payment RPC.
+int parseRupeesToMinor(String raw) {
+  final match = RegExp(r'^(\d{1,12})(?:\.(\d{1,2}))?$').firstMatch(raw.trim());
+  if (match == null) {
+    throw const FormatException(
+      'Enter an amount in rupees with at most two decimal places',
+    );
+  }
+  final rupees = int.parse(match.group(1)!);
+  final paise = int.parse((match.group(2) ?? '0').padRight(2, '0'));
+  return rupees * 100 + paise;
+}
+
 /// Row from `public.subscription_plans`.
 class SubscriptionPlan {
   const SubscriptionPlan({
@@ -8,21 +39,46 @@ class SubscriptionPlan {
     required this.priceInr,
     required this.durationDays,
     this.currency = 'INR',
+    this.priceMinor,
+    this.priceEffectiveFrom,
+    this.nextPriceMinor,
+    this.nextEffectiveFrom,
   });
 
-  factory SubscriptionPlan.fromJson(Map<String, dynamic> j) => SubscriptionPlan(
-    id: strReq(j['id']),
-    name: strReq(j['name']),
-    priceInr: dbl(j['price_inr']) ?? 0,
-    durationDays: integer(j['duration_days']) ?? 30,
-    currency: strReq(j['currency'], 'INR'),
-  );
+  factory SubscriptionPlan.fromJson(Map<String, dynamic> j) {
+    final priceInr = dbl(j['price_inr']) ?? 0;
+    return SubscriptionPlan(
+      id: strReq(j['id']),
+      name: strReq(j['name']),
+      priceInr: priceInr,
+      durationDays: integer(j['duration_days']) ?? 30,
+      currency: strReq(j['currency'], 'INR').toUpperCase(),
+      priceMinor:
+          integer(j['price_minor']) ??
+          integer(j['amount_minor']) ??
+          (priceInr * 100).round(),
+      priceEffectiveFrom:
+          dt(j['price_effective_from']) ?? dt(j['effective_from']),
+      nextPriceMinor:
+          integer(j['next_price_minor']) ?? integer(j['next_amount_minor']),
+      nextEffectiveFrom: dt(j['next_effective_from']),
+    );
+  }
 
   final String id;
   final String name;
   final double priceInr;
   final int durationDays;
   final String currency;
+
+  /// Immutable price snapshot in minor units, parsed from the authoritative
+  /// pricing RPC when present. The legacy major-unit field stays untouched.
+  final int? priceMinor;
+  final DateTime? priceEffectiveFrom;
+  final int? nextPriceMinor;
+  final DateTime? nextEffectiveFrom;
+
+  bool get hasUpcomingPrice => nextPriceMinor != null;
 }
 
 /// Row from `public.company_subscriptions`.
@@ -74,20 +130,34 @@ class PaymentTransaction {
     this.providerReference,
     this.notes,
     this.createdAt,
+    this.amountMinor,
+    this.currency = 'INR',
+    this.planId,
+    this.priceEffectiveFrom,
   });
 
-  factory PaymentTransaction.fromJson(Map<String, dynamic> j) =>
-      PaymentTransaction(
-        id: strReq(j['id']),
-        companyId: strReq(j['company_id']),
-        purpose: strReq(j['purpose']),
-        amountInr: dbl(j['amount_inr']) ?? 0,
-        method: strReq(j['method'], 'MANUAL'),
-        status: strReq(j['status'], 'CAPTURED'),
-        providerReference: str(j['provider_reference']),
-        notes: str(j['notes']),
-        createdAt: dt(j['created_at']),
-      );
+  factory PaymentTransaction.fromJson(Map<String, dynamic> j) {
+    final amountInr = dbl(j['amount_inr']) ?? 0;
+    return PaymentTransaction(
+      id: strReq(j['id']),
+      companyId: strReq(j['company_id']),
+      purpose: strReq(j['purpose']),
+      amountInr: amountInr,
+      method: strReq(j['method'], 'MANUAL'),
+      status: strReq(j['status'], 'CAPTURED'),
+      providerReference: str(j['provider_reference']),
+      notes: str(j['notes']),
+      createdAt: dt(j['created_at']),
+      amountMinor:
+          integer(j['amount_minor']) ??
+          integer(j['amount_minor_snapshot']) ??
+          (amountInr * 100).round(),
+      currency: strReq(j['currency'], 'INR').toUpperCase(),
+      planId: str(j['plan_id']),
+      priceEffectiveFrom:
+          dt(j['price_effective_from']) ?? dt(j['effective_from']),
+    );
+  }
 
   final String id;
   final String companyId;
@@ -98,6 +168,17 @@ class PaymentTransaction {
   final String? providerReference;
   final String? notes;
   final DateTime? createdAt;
+
+  /// Server-snapshot price in minor units. Never recomputed on the client:
+  /// the amount agreed at request time is what the office verifies.
+  final int? amountMinor;
+  final String currency;
+  final String? planId;
+  final DateTime? priceEffectiveFrom;
+
+  bool get isPending => status.toUpperCase() == 'PENDING';
+
+  String get formattedAmount => formatMoneyMinor(amountMinor ?? 0, currency);
 }
 
 /// Row from `public.notifications`.

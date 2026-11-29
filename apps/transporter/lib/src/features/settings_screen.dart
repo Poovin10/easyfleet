@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'admin_pricing_screen.dart';
 import 'company_gate.dart';
 
 final transporterNotificationsProvider = StreamProvider<List<NotificationItem>>(
@@ -166,11 +167,14 @@ class _TransporterSettingsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
     final syncState = ref.watch(syncControllerProvider);
     final environment = ref.watch(environmentProvider);
     final version = ref.watch(currentAppVersionProvider);
     final memberships = ref.watch(companyContextProvider);
+    // Server-checked: non-admins never see the pricing entry point.
+    final pricingAdmin = ref.watch(pricingAdminProvider);
 
     return AppScaffold(
       title: 'Settings',
@@ -237,6 +241,13 @@ class _TransporterSettingsScreenState
             title: const Text('Subscription & payments'),
             onTap: () => context.push('/subscription'),
           ),
+          if (pricingAdmin.value == true)
+            ListTile(
+              leading: const Icon(Icons.admin_panel_settings_outlined),
+              title: Text(l10n.adminPricing),
+              subtitle: Text(l10n.pricingAdminOnly),
+              onTap: () => context.push(adminPricingRoute),
+            ),
           ListTile(
             leading: const Icon(Icons.gps_fixed_outlined),
             title: const Text('GPS devices'),

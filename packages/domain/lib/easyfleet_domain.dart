@@ -1,6 +1,7 @@
 library;
 
 export 'src/enums.dart';
+export 'src/models/admin_pricing_models.dart';
 export 'src/models/billing_models.dart';
 export 'src/models/fleet_models.dart';
 export 'src/models/gps_models.dart';

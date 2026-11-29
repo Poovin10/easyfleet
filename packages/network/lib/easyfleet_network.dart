@@ -1,5 +1,6 @@
 library;
 
+export 'src/admin_pricing_service.dart';
 export 'src/api_endpoints.dart';
 export 'src/company_service.dart';
 export 'src/connectivity_service.dart';

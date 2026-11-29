@@ -42,10 +42,29 @@ class SubscriptionService {
         );
   }
 
-  /// Records a subscription payment or renewal. For UPI/Razorpay a provider
-  /// reference is mandatory; gateway webhook verification is a server-side
-  /// extension point (see docs/GPS-AND-INTEGRATIONS.md).
-  Future<void> pay({
+  /// The price currently applicable to [planId], including any scheduled
+  /// next price. This is the only source of truth for what the user pays.
+  Future<SubscriptionPrice?> effectivePrice({
+    String planId = defaultSubscriptionPlanId,
+  }) async {
+    final result = await _client.rpc<dynamic>(
+      RpcNames.getSubscriptionPricing,
+      params: {'p_plan_id': planId},
+    );
+    Map<String, dynamic>? row;
+    if (result is List && result.isNotEmpty && result.first is Map) {
+      row = Map<String, dynamic>.from(result.first as Map);
+    } else if (result is Map) {
+      row = Map<String, dynamic>.from(result);
+    }
+    return row == null ? null : SubscriptionPrice.fromJson(row);
+  }
+
+  /// Records a payment REQUEST with status PENDING. The server snapshots the
+  /// authoritative price; no amount is ever sent by the client. Activation
+  /// happens only after office/gateway verification calls the approval RPC.
+  /// Returns the payment id.
+  Future<String> requestPayment({
     required String companyId,
     required String planId,
     required String method,
@@ -53,17 +72,58 @@ class SubscriptionService {
     String? notes,
     String? idempotencyKey,
   }) async {
-    await _client.rpc<dynamic>(
-      RpcNames.paySubscription,
-      params: {
-        'p_company_id': companyId,
-        'p_plan_id': planId,
-        'p_method': method,
-        'p_idempotency_key': idempotencyKey ?? newId(),
-        'p_provider_reference': providerReference,
-        'p_notes': notes,
-      },
+    final result = await _client.rpc<dynamic>(
+      RpcNames.requestSubscriptionPayment,
+      params: paymentRequestParams(
+        companyId: companyId,
+        planId: planId,
+        method: method,
+        providerReference: providerReference,
+        notes: notes,
+        idempotencyKey: idempotencyKey ?? newId(),
+      ),
     );
+    return result.toString();
+  }
+
+  /// Backwards-compatible alias for [requestPayment]. It records a PENDING
+  /// request and does not activate a subscription locally.
+  Future<String> pay({
+    required String companyId,
+    required String planId,
+    required String method,
+    String? providerReference,
+    String? notes,
+    String? idempotencyKey,
+  }) {
+    return requestPayment(
+      companyId: companyId,
+      planId: planId,
+      method: method,
+      providerReference: providerReference,
+      notes: notes,
+      idempotencyKey: idempotencyKey,
+    );
+  }
+
+  /// Pure payload builder, asserted by unit tests: it deliberately contains
+  /// no price/amount field.
+  static Map<String, dynamic> paymentRequestParams({
+    required String companyId,
+    required String planId,
+    required String method,
+    required String idempotencyKey,
+    String? providerReference,
+    String? notes,
+  }) {
+    return <String, dynamic>{
+      'p_company_id': companyId,
+      'p_plan_id': planId,
+      'p_method': method,
+      'p_idempotency_key': idempotencyKey,
+      'p_provider_reference': providerReference,
+      'p_notes': notes,
+    };
   }
 
   Future<List<PaymentTransaction>> billingHistory(String companyId) async {

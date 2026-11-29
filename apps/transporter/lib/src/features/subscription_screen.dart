@@ -13,6 +13,12 @@ final _plansProvider = FutureProvider<List<SubscriptionPlan>>((ref) {
   return ref.watch(subscriptionServiceProvider).plans();
 });
 
+/// The price shown to the user always comes from the server-side pricing RPC,
+/// never from the legacy plan row or a client-calculated value.
+final _effectivePriceProvider = FutureProvider<SubscriptionPrice?>((ref) {
+  return ref.watch(subscriptionServiceProvider).effectivePrice();
+});
+
 /// Subscription status, payment/renewal (₹1,500 / 30 days) and billing.
 class SubscriptionScreen extends ConsumerStatefulWidget {
   const SubscriptionScreen({super.key});
@@ -32,26 +38,34 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     super.dispose();
   }
 
-  Future<void> _pay(SubscriptionPlan plan) async {
+  Future<void> _pay(SubscriptionPlan plan, SubscriptionPrice? price) async {
+    final l10n = AppLocalizations.of(context);
     final membership = ref.read(companyContextProvider).value;
     if (membership == null) return;
+    if (price == null) {
+      showErrorSnack(context, l10n.authoritativePriceUnavailable);
+      return;
+    }
     if ((_method == 'UPI' || _method == 'RAZORPAY') &&
         _referenceController.text.trim().isEmpty) {
-      showErrorSnack(context, 'Enter the payment reference for $_method');
+      showErrorSnack(context, '${l10n.paymentReference}: $_method');
       return;
     }
     final confirmed = await confirmDialog(
       context,
-      title: 'Confirm payment',
+      title: l10n.confirmPaymentRequest,
       message:
-          'Record a ${plan.name} payment of ₹${plan.priceInr.toStringAsFixed(0)} '
-          '(${plan.durationDays} days) via $_method?',
-      confirmLabel: 'Record payment',
+          '${plan.name} • ${price.formattedAmount} '
+          '(${price.durationDays} ${l10n.daysRemaining}) • '
+          '${l10n.paymentMethod}: $_method. ${l10n.paymentPending}.',
+      confirmLabel: l10n.recordRequest,
     );
     if (!confirmed || !mounted) return;
     setState(() => _paying = true);
     try {
-      await ref
+      // Returns the PENDING payment id. No amount is sent and nothing is
+      // activated locally; the server snapshots the authoritative price.
+      final paymentId = await ref
           .read(subscriptionServiceProvider)
           .pay(
             companyId: membership.companyId,
@@ -64,7 +78,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
       ref.invalidate(subscriptionStatusProvider);
       ref.invalidate(billingHistoryProvider);
       if (mounted) {
-        showSuccessSnack(context, 'Subscription active. Thank you!');
+        showSuccessSnack(context, '${l10n.requestRecorded}: $paymentId');
       }
     } catch (error) {
       if (mounted) showErrorSnack(context, error);
@@ -75,12 +89,15 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final subscription = ref.watch(subscriptionStatusProvider);
     final plans = ref.watch(_plansProvider);
+    final priceAsync = ref.watch(_effectivePriceProvider);
+    final price = priceAsync.value;
     final billing = ref.watch(billingHistoryProvider);
 
     return AppScaffold(
-      title: 'Subscription',
+      title: l10n.subscription,
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         children: [
@@ -104,17 +121,19 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   if (sub == null)
-                    const Text('No subscription record found.')
+                    Text(l10n.noSubscription)
                   else ...[
                     Text(
                       sub.isTrial
-                          ? 'Free trial — ${sub.daysRemaining} day(s) remaining'
+                          ? '${l10n.freeTrial} — ${sub.daysRemaining} ${l10n.daysRemaining}'
                           : sub.isValid
-                          ? 'Active — ${sub.daysRemaining} day(s) remaining'
-                          : 'Expired on ${sub.validUntil.toLocal().toString().split(' ').first}',
+                          ? '${l10n.active} — ${sub.daysRemaining} ${l10n.daysRemaining}'
+                          : '${l10n.expiredOn} '
+                                '${sub.validUntil.toLocal().toString().split(' ').first}',
                     ),
                     Text(
-                      'Valid until: ${sub.validUntil.toLocal().toString().split('.').first}',
+                      '${l10n.validUntil}: '
+                      '${sub.validUntil.toLocal().toString().split('.').first}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
@@ -122,7 +141,42 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               ),
             ),
           ),
-          const SectionHeader(title: 'Plan'),
+          SectionHeader(title: l10n.price),
+          AsyncView(
+            value: priceAsync,
+            onRetry: () => ref.invalidate(_effectivePriceProvider),
+            builder: (authoritative) => AppSectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${l10n.applicablePrice} / ${authoritative?.durationDays ?? 30} days',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (authoritative == null)
+                    Text(l10n.authorizationRequired)
+                  else ...[
+                    Text(
+                      authoritative.formattedAmount,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    Text(
+                      '${l10n.effectiveDate}: '
+                      '${authoritative.effectiveFrom.toLocal().toString().split('.').first}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (authoritative.hasUpcomingPrice)
+                      Text(
+                        '${l10n.nextPrice}: ${authoritative.formattedNextAmount} '
+                        'from ${authoritative.nextEffectiveFrom?.toLocal().toString().split('.').first ?? '-'}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          SectionHeader(title: l10n.plan),
           AsyncView(
             value: plans,
             onRetry: () => ref.invalidate(_plansProvider),
@@ -139,30 +193,34 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          '₹${plan.priceInr.toStringAsFixed(0)} / ${plan.durationDays} days',
+                          price == null
+                              ? l10n.currentPrice
+                              : '${price.formattedAmount} / ${price.durationDays} days',
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
-                          'Unlimited trips, job postings, GPS device sync and '
-                          'fleet tracking. No transaction fees.',
+                          l10n.unlimitedFeatures,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const SizedBox(height: AppSpacing.md),
                         DropdownButtonFormField<String>(
                           initialValue: _method,
-                          decoration: const InputDecoration(
-                            labelText: 'Payment method',
+                          decoration: InputDecoration(
+                            labelText: l10n.paymentMethod,
                           ),
-                          items: const [
+                          items: [
                             DropdownMenuItem(
                               value: 'MANUAL',
-                              child: Text('Manual / bank transfer'),
+                              child: Text(l10n.manualBankTransfer),
                             ),
-                            DropdownMenuItem(value: 'UPI', child: Text('UPI')),
+                            const DropdownMenuItem(
+                              value: 'UPI',
+                              child: Text('UPI'),
+                            ),
                             DropdownMenuItem(
                               value: 'RAZORPAY',
-                              child: Text('Razorpay'),
+                              child: Text(l10n.razorpay),
                             ),
                           ],
                           onChanged: (v) =>
@@ -172,14 +230,21 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                           const SizedBox(height: AppSpacing.sm),
                           TextField(
                             controller: _referenceController,
-                            decoration: const InputDecoration(
-                              labelText: 'Payment reference / transaction ID',
+                            decoration: InputDecoration(
+                              labelText: l10n.paymentReference,
                             ),
                           ),
                         ],
                         const SizedBox(height: AppSpacing.md),
+                        Text(
+                          '${l10n.requestRecorded} — ${l10n.paymentPending}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
                         FilledButton.icon(
-                          onPressed: _paying ? null : () => _pay(plan),
+                          onPressed: _paying || price == null
+                              ? null
+                              : () => _pay(plan, price),
                           icon: _paying
                               ? const SizedBox(
                                   width: 18,
@@ -191,8 +256,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                               : const Icon(Icons.payment),
                           label: Text(
                             _paying
-                                ? 'Processing…'
-                                : 'Pay ₹${plan.priceInr.toStringAsFixed(0)} / renew',
+                                ? l10n.processing
+                                : '${price == null ? l10n.currentPrice : price.formattedAmount} / '
+                                      '${l10n.renew.toLowerCase()}',
                           ),
                         ),
                       ],
@@ -201,11 +267,11 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               ],
             ),
           ),
-          const SectionHeader(title: 'Billing history'),
+          SectionHeader(title: l10n.billingHistory),
           AsyncView(
             value: billing,
             isEmpty: (list) => list.isEmpty,
-            emptyMessage: 'No payments recorded yet.',
+            emptyMessage: l10n.noData,
             builder: (list) => Column(
               children: [
                 for (final payment in list)
@@ -213,11 +279,12 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                     dense: true,
                     leading: const Icon(Icons.receipt_outlined),
                     title: Text(
-                      '${StatusChip.label(payment.purpose)} • ₹${payment.amountInr.toStringAsFixed(0)}',
+                      '${StatusChip.label(payment.purpose)} • ${payment.formattedAmount}',
                     ),
                     subtitle: Text(
                       [
                         payment.method,
+                        if (payment.isPending) l10n.paymentPending,
                         if (payment.createdAt != null)
                           payment.createdAt!
                               .toLocal()

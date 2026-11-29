@@ -98,6 +98,19 @@ class FakeSubscriptionService extends SubscriptionService {
   String? payMethod;
 
   @override
+  Future<SubscriptionPrice?> effectivePrice({
+    String planId = defaultSubscriptionPlanId,
+  }) async => SubscriptionPrice(
+    planId: defaultSubscriptionPlanId,
+    planName: 'EasyFleet Transporter Monthly',
+    currency: 'INR',
+    amountMinor: 150000,
+    amount: 1500,
+    effectiveFrom: DateTime.utc(2026, 1, 1),
+    durationDays: 30,
+  );
+
+  @override
   Future<List<SubscriptionPlan>> plans() async => [
     const SubscriptionPlan(
       id: 'TRANSPORTER_MONTHLY',
@@ -123,7 +136,7 @@ class FakeSubscriptionService extends SubscriptionService {
       const [];
 
   @override
-  Future<void> pay({
+  Future<String> pay({
     required String companyId,
     required String planId,
     required String method,
@@ -133,6 +146,7 @@ class FakeSubscriptionService extends SubscriptionService {
   }) async {
     payCalled = true;
     payMethod = method;
+    return 'payment-pending-1';
   }
 }
 
@@ -189,7 +203,10 @@ class FakeSyncController extends SyncController {
 
 Widget _wrap(Widget child, List<Override> overrides) {
   return ProviderScope(
-    overrides: overrides,
+    overrides: [
+      environmentProvider.overrideWithValue(EnvironmentConfig.forTest()),
+      ...overrides,
+    ],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -275,30 +292,38 @@ void main() {
     expect(find.textContaining('₹100 charged'), findsOneWidget);
   });
 
-  testWidgets('subscription screen shows ₹1500 plan and records payment', (
-    tester,
-  ) async {
-    final fake = FakeSubscriptionService();
-    await tester.pumpWidget(
-      _wrap(const SubscriptionScreen(), [
-        companyContextProvider.overrideWith((ref) async => _membership),
-        subscriptionServiceProvider.overrideWithValue(fake),
-      ]),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'subscription screen shows authoritative price and records a PENDING request',
+    (tester) async {
+      final fake = FakeSubscriptionService();
+      await tester.pumpWidget(
+        _wrap(const SubscriptionScreen(), [
+          companyContextProvider.overrideWith((ref) async => _membership),
+          subscriptionServiceProvider.overrideWithValue(fake),
+        ]),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('₹1500 / 30 days'), findsOneWidget);
-    expect(find.textContaining('Free trial'), findsOneWidget);
+      expect(find.text('1,500.00 INR / 30 days'), findsWidgets);
+      expect(find.textContaining('Free trial'), findsOneWidget);
 
-    await tester.tap(find.text('Pay ₹1500 / renew'));
-    await tester.pumpAndSettle();
-    expect(find.text('Confirm payment'), findsOneWidget);
-    await tester.tap(find.text('Record payment'));
-    await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('1,500.00 INR / renew'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1,500.00 INR / renew'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm payment request'), findsOneWidget);
+      await tester.tap(find.text('Record request'));
+      await tester.pumpAndSettle();
 
-    expect(fake.payCalled, isTrue);
-    expect(fake.payMethod, 'MANUAL');
-  });
+      expect(fake.payCalled, isTrue);
+      expect(fake.payMethod, 'MANUAL');
+      expect(find.text('Request recorded: payment-pending-1'), findsOneWidget);
+    },
+  );
 
   testWidgets('settings exposes fleet management and account options', (
     tester,
