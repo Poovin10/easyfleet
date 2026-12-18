@@ -202,7 +202,9 @@ String? positiveNumberValidator(
     return l10n?.valueRequired ?? 'Required';
   }
   final parsed = double.tryParse(value.trim());
-  if (parsed == null) return l10n?.invalidNumber ?? 'Enter a valid number';
+  if (parsed == null || !parsed.isFinite) {
+    return l10n?.invalidNumber ?? 'Enter a valid number';
+  }
   if (allowZero ? parsed < 0 : parsed <= 0) {
     return allowZero
         ? (l10n?.cannotBeNegative ?? 'Cannot be negative')
@@ -214,7 +216,9 @@ String? positiveNumberValidator(
 String? optionalNumberValidator(String? value, {AppLocalizations? l10n}) {
   if (value == null || value.trim().isEmpty) return null;
   final parsed = double.tryParse(value.trim());
-  if (parsed == null) return l10n?.invalidNumber ?? 'Enter a valid number';
+  if (parsed == null || !parsed.isFinite) {
+    return l10n?.invalidNumber ?? 'Enter a valid number';
+  }
   if (parsed < 0) return l10n?.cannotBeNegative ?? 'Cannot be negative';
   return null;
 }

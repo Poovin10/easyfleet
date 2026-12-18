@@ -37,6 +37,7 @@ class _LiveFleetMapState extends State<LiveFleetMap> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.positions != widget.positions) {
       _subscription?.cancel();
+      _positions = const [];
       _subscription = widget.positions.listen(_onPositions);
     }
   }
@@ -52,7 +53,9 @@ class _LiveFleetMapState extends State<LiveFleetMap> {
         positions.fold<double>(0, (sum, p) => sum + p.longitude) /
         positions.length;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || positions.isEmpty) return;
+      if (!mounted || !identical(_positions, positions) || positions.isEmpty) {
+        return;
+      }
       _controller.move(LatLng(latitude, longitude), _controller.camera.zoom);
     });
   }

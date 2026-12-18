@@ -24,12 +24,16 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen> {
   StreamSubscription<List<GpsDevice>>? _subscription;
   String? _companyId;
 
-  void _bind(String companyId) {
+  void _bind(String? companyId) {
     if (_companyId == companyId) return;
     _companyId = companyId;
     _subscription?.cancel();
     _controller?.close();
-    _controller = StreamController<List<VehiclePosition>>.broadcast();
+    _subscription = null;
+    _controller = null;
+    if (companyId == null) return;
+    final controller = StreamController<List<VehiclePosition>>.broadcast();
+    _controller = controller;
     _subscription = ref
         .read(gpsDeviceServiceProvider)
         .watchDevices(companyId)
@@ -47,7 +51,7 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen> {
                 ),
               )
               .toList();
-          _controller?.add(positions);
+          if (!controller.isClosed) controller.add(positions);
         });
   }
 
@@ -60,9 +64,9 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final membership = ref.watch(companyContextProvider).value;
+    final membership = ref.watch(companyContextProvider).asData?.value;
     final devices = ref.watch(gpsDevicesProvider);
-    if (membership != null) _bind(membership.companyId);
+    _bind(membership?.companyId);
 
     return AppScaffold(
       title: 'Live fleet map',
@@ -71,7 +75,10 @@ class _FleetMapScreenState extends ConsumerState<FleetMapScreen> {
           Expanded(
             child: _controller == null
                 ? const LoadingView()
-                : LiveFleetMap(positions: _controller!.stream),
+                : LiveFleetMap(
+                    key: ValueKey(_companyId),
+                    positions: _controller!.stream,
+                  ),
           ),
           SizedBox(
             height: 140,

@@ -1,8 +1,19 @@
 import 'package:easyfleet_driver/src/background/tracking_background.dart';
 import 'package:easyfleet_sync/easyfleet_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('tracking reads trip switches from another isolate', () async {
+    SharedPreferences.setMockInitialValues({activeTripPreferenceKey: 'A'});
+    final writer = await SharedPreferences.getInstance();
+    SharedPreferences.resetStatic();
+    expect(await TripTrackingBackground.activeTripId(), 'A');
+    await writer.setString(activeTripPreferenceKey, 'B');
+    expect(await TripTrackingBackground.activeTripId(), 'B');
+    await writer.remove(activeTripPreferenceKey);
+    expect(await TripTrackingBackground.activeTripId(), isNull);
+  });
   group('trip id and status guards', () {
     test('normalizeTripId trims blanks and rejects empty ids', () {
       expect(normalizeTripId('  trip-42  '), 'trip-42');

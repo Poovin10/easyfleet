@@ -232,6 +232,8 @@ class TripTrackingBackground {
 
   static Future<String?> activeTripId() async {
     final prefs = await SharedPreferences.getInstance();
+    // Service and UI isolates have separate shared_preferences caches.
+    await prefs.reload();
     return normalizeTripId(prefs.getString(activeTripPreferenceKey));
   }
 
@@ -429,6 +431,12 @@ Future<void> driverTrackingBackgroundEntry(ServiceInstance service) async {
 
   Timer? ticker;
   var stopping = false;
+  var capturing = false;
+
+  Future<bool> stillTracking(String id) async {
+    final active = await TripTrackingBackground.activeTripId();
+    return !stopping && active == id && client.auth.currentUser != null;
+  }
 
   Future<void> stopFromIsolate({String? reason}) async {
     if (stopping) return;
@@ -446,7 +454,8 @@ Future<void> driverTrackingBackgroundEntry(ServiceInstance service) async {
   service.on('stopService').listen((_) => stopFromIsolate());
 
   ticker = Timer.periodic(trackingTickInterval, (_) async {
-    if (stopping) return;
+    if (stopping || capturing) return;
+    capturing = true;
     try {
       final tripId = await TripTrackingBackground.activeTripId();
       if (tripId == null) {
@@ -462,6 +471,7 @@ Future<void> driverTrackingBackgroundEntry(ServiceInstance service) async {
         return;
       }
       final trips = await FleetService(client).myDriverTrips();
+      if (!await stillTracking(tripId)) return;
       FleetTrip? active;
       for (final candidate in trips) {
         if (candidate.id == tripId) {
@@ -484,6 +494,7 @@ Future<void> driverTrackingBackgroundEntry(ServiceInstance service) async {
           timeLimit: Duration(seconds: 12),
         ),
       );
+      if (!await stillTracking(tripId)) return;
       final ids = stableBreadcrumbIds(
         tripId: tripId,
         recordedAt: position.timestamp,
@@ -500,6 +511,7 @@ Future<void> driverTrackingBackgroundEntry(ServiceInstance service) async {
         idempotencyKey: ids.idempotencyKey,
       );
       // Never attempt a flush while offline; the queue is safe on device.
+      if (!await stillTracking(tripId)) return;
       final synced = online ? await sync.flush() : 0;
       final pending = await repository.pendingBreadcrumbCount();
       if (service is AndroidServiceInstance) {
@@ -521,6 +533,8 @@ Future<void> driverTrackingBackgroundEntry(ServiceInstance service) async {
           content: 'Waiting for location permission or network…',
         );
       }
+    } finally {
+      capturing = false;
     }
   });
 }
